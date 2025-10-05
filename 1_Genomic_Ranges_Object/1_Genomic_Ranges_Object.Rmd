@@ -1,0 +1,100 @@
+---
+title: "Genomic_Ranges"
+output: html_notebook
+---
+
+```{r}
+if (!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+```
+
+```{r}
+BiocManager::install(c(
+  "GenomicRanges",
+  "TxDb.Hsapiens.UCSC.hg38.knownGene",
+  "AnnotationDbi",
+  "org.Hs.eg.db",
+  "AnnotationHub",
+  "ensembldb"
+))
+
+```
+
+```{r}
+library(GenomicRanges)
+library(TxDb.Hsapiens.UCSC.hg38.knownGene)
+library(AnnotationDbi)
+library(org.Hs.eg.db)
+library(AnnotationHub)
+library(ensembldb)
+```
+
+
+```{r}
+# load hg38 transcripts
+# directly filter canonical transcripts from Ensembl database
+ah <- AnnotationHub(localHub = FALSE)
+edb <- ah[["AH98047"]]
+
+edb
+```
+
+```{r}
+# get canonical transcripts
+canonical_transcripts = transcripts(edb, filter = ~ tx_is_canonical == TRUE)
+```
+
+```{r}
+seqnames(canonical_transcripts)
+```
+
+```{r}
+canonical_transcripts<- canonical_transcripts %>%
+  keepStandardChromosomes(pruning.mode = "coarse")
+```
+
+
+```{r}
+seqlevels(canonical_transcripts)
+seqnames(canonical_transcripts)
+```
+```{r}
+new_seqnames <- paste0("chr", seqlevels(canonical_transcripts))
+new_seqnames[new_seqnames == "chrMT"] <- "chrM"
+names(new_seqnames) <- seqlevels(canonical_transcripts)
+
+new_seqnames
+```
+```{r}
+canonical_transcripts <- renameSeqlevels(canonical_transcripts, new_seqnames)
+```
+
+
+```{r}
+# add the gene symbol using database mapping for better accuracy
+canonical_transcripts$SYMBOL <- mapIds(edb,
+                                 keys = canonical_transcripts$tx_id,
+                                 column = "SYMBOL",
+                                 keytype = "TXID")
+```
+
+```{r}
+canonical_transcripts
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
